@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width,initial-scale=1">
+	<title>Happy Propose Day</title>
+	<style>
+		:root{--pink:#ffeaf0}
+		html,body{height:100%}
+		body{margin:0;background:var(--pink);font-family:system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial;color:#333}
+		/* full-viewport background video */
+		.bg-video{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;pointer-events:none}
+		/* subtle overlay to keep contrast */
+		.bg-overlay{position:fixed;inset:0;background:rgba(255,234,240,0.55);z-index:-1;pointer-events:none}
+		.wrap{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2rem}
+		.page-header{display:flex;flex-direction:column;align-items:center;gap:.25rem;margin-bottom:1rem}
+		.page-header h1{margin:0;font-size:2.2rem;line-height:1;color:#b22255;display:flex;align-items:center;gap:.5rem}
+		.page-header h1 .emoji{font-size:1.25rem}
+		.page-header .subtitle{margin:0;color:#6b2230}
+		.card{background:#9de0ee;border-radius:14px;padding:2rem;max-width:760px;box-shadow:0 10px 30px rgba(16,24,40,0.08);text-align:center}
+		.notes{text-align:left;margin-top:1rem}
+		.notes h2{margin:.25rem 0 0.5rem;font-size:1.05rem;color:#06d1ff}
+		.notes ul{padding-left:1.15rem;margin:0}
+		.notes li{margin:.45rem 0}
+		.small{font-size:.9rem;color:#666;margin-top:1.2rem}
+		.hero-video{width:100%;height:auto;border-radius:10px;display:block;margin:0 auto;object-fit:cover;max-height:420px}
+		.lyrics-container{margin-top:2rem;max-width:760px;min-height:120px;padding:1.5rem;background:#DE1B83;border-radius:10px;text-align:center;font-size:1.5rem;line-height:1.6;color:#1D3D95;font-weight:500}
+		.lyrics-line{opacity:0;transition:opacity 0.5s ease-in-out}
+		.lyrics-line.active{opacity:1}
+		@media (min-width:720px){
+			.page-header h1{font-size:2.6rem}
+		}
+	</style>
+</head>
+<body>
+	<!-- Background audio -->
+	<audio id="bgAudio" loop aria-hidden="true">
+		<source src="her/tv.mp3" type="audio/mpeg">
+	</audio>
+	<!-- Background video (full-viewport) -->
+	<video class="bg-video" src="her/hehehe.mp4" autoplay muted loop playsinline aria-hidden="true"></video>
+	<div class="bg-overlay" aria-hidden="true"></div>
+	<div class="wrap">
+		<header class="page-header" role="banner">
+			<h1>🌸 💕 Happy Propose Day 💕 🌸</h1>
+			<p class="subtitle">I love you TANNU !</p>
+		</header>
+		<main class="card" role="main">
+			<section class="notes">
+				<video class="hero-video" src="her/From KlickPin CF cute couple _ Cute love cartoons Love cartoon couple Cute love gif.mp4" autoplay muted playsinline loop>
+					Sorry — your browser doesn't support embedded videos.
+				</video>
+			</section>
+			
+		</main>
+		<!-- Play button -->
+		<button id="playBtn" style="margin-top:2rem;padding:1rem 1.5rem;font-size:1rem;font-weight:bold;background:#b22255;color:#fff;border:none;border-radius:8px;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,0.15);transition:0.2s">Click me please!</button>
+		<!-- Lyrics container -->
+		<div class="lyrics-container" id="lyricsContainer"></div>
+		<!-- Time display for debugging -->
+		<div id="timeDisplay" style="margin-top:1rem;font-size:0.9rem;color:#666;text-align:center">Audio Time: 0:00</div>
+	</div>
+	<script>
+		const audio = document.getElementById("bgAudio");
+		const playBtn = document.getElementById("playBtn");
+		const lyricsContainer = document.getElementById("lyricsContainer");
+		const timeDisplay = document.getElementById("timeDisplay");
+		let isPlaying = false;
+		
+		// Lyrics with timestamps (in seconds)
+		const lyrics = [
+			{ time: 2, text: "I love you." },
+			{ time: 3, text: "You may as well take my heart, Catherine." },
+			{ time: 7, text: "It's already full of you." },
+			{ time: 9, text: "Please go! What is it?" },
+			{ time: 10, text: "What's wrong, my dear?" },
+			{ time: 12, text: "You know nothing about me." },
+			{ time: 13.5, text: "You've known me only three weeks." },
+			{ time: 14, text: "Three weeks?" },
+			{ time: 16, text: "Catherine, I've known you all my life." },
+			{ time: 17, text: "All your life?" },
+			{ time: 18, text: "It's true. When I heard beautiful music, I thought she liked that." },
+			{ time: 23, text: "I looked at flowers and known that one day I'd give them to you." },
+			{ time: 27, text: "Oh, stop, stop." },
+			{ time: 28, text: "But to my heart, there is another love that must come before you." },
+			{ time: 31, text: "My country." }
+		];
+		
+		// Format time as MM:SS
+		const formatTime = (seconds) => {
+			const mins = Math.floor(seconds / 60);
+			const secs = Math.floor(seconds % 60);
+			return `${mins}:${secs.toString().padStart(2, '0')}`;
+		};
+		
+		// Create lyrics HTML
+		lyrics.forEach((lyric, idx) => {
+			const line = document.createElement("div");
+			line.className = "lyrics-line";
+			line.textContent = lyric.text;
+			line.dataset.time = lyric.time;
+			line.dataset.index = idx;
+			lyricsContainer.appendChild(line);
+		});
+		
+		// Sync lyrics with audio playback
+		let currentLyricIdx = -1;
+		
+		const updateLyrics = () => {
+			const currentTime = audio.currentTime;
+			
+			// Update time display
+			timeDisplay.textContent = `Audio Time: ${formatTime(currentTime)}`;
+			
+			let nextIdx = -1;
+			
+			for (let i = 0; i < lyrics.length; i++) {
+				if (currentTime >= lyrics[i].time) {
+					nextIdx = i;
+				} else {
+					break;
+				}
+			}
+			
+			if (nextIdx !== currentLyricIdx) {
+				// Remove active class from previous
+				if (currentLyricIdx >= 0) {
+					document.querySelector(`[data-index="${currentLyricIdx}"]`).classList.remove("active");
+				}
+				// Add active class to current
+				if (nextIdx >= 0) {
+					document.querySelector(`[data-index="${nextIdx}"]`).classList.add("active");
+				}
+				currentLyricIdx = nextIdx;
+			}
+		};
+		
+		audio.addEventListener("timeupdate", updateLyrics);
+		audio.addEventListener("play", () => {
+			const interval = setInterval(() => {
+				if (!audio.paused) updateLyrics();
+				else clearInterval(interval);
+			}, 100);
+		});
+		
+		playBtn.addEventListener("click", () => {
+			if (!isPlaying) {
+				audio.play().catch(e => console.log("Audio play failed:", e));
+				isPlaying = true;
+				playBtn.textContent = "Audio Playing...";
+				playBtn.style.background = "#9a1d45";
+			} else {
+				audio.pause();
+				isPlaying = false;
+				playBtn.textContent = "Click me please!";
+				playBtn.style.background = "#b22255";
+				// Reset lyrics
+				document.querySelectorAll(".lyrics-line").forEach(l => l.classList.remove("active"));
+				currentLyricIdx = -1;
+			}
+		});
+	</script>
+</body>
+</html>
+
